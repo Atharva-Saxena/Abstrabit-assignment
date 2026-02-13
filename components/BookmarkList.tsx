@@ -21,12 +21,19 @@ export default function BookmarkList() {
     const channel = supabase
       .channel('bookmarks')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'bookmarks' }, () => {
-        fetchBookmarks()
+        setTimeout(() => fetchBookmarks(), 500)
       })
       .subscribe()
 
+    const handleBookmarkAdded = () => {
+      fetchBookmarks()
+    }
+    
+    window.addEventListener('bookmark-added', handleBookmarkAdded)
+
     return () => {
       supabase.removeChannel(channel)
+      window.removeEventListener('bookmark-added', handleBookmarkAdded)
     }
   }, [])
 

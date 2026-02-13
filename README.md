@@ -2,172 +2,169 @@
 
 A real-time bookmark management application built with Next.js and Supabase.
 
+## Live Demo
+
+🔗 **[View Live App](YOUR_VERCEL_URL_HERE)**
+
+Test it yourself:
+1. Sign in with your Google account
+2. Add bookmarks
+3. Open in multiple tabs to see real-time sync
+
 ## Features
 
-- 🔐 Google OAuth authentication (no email/password)
-- 📚 Add and delete bookmarks (URL + title)
-- 🔒 Private bookmarks per user
-- ⚡ Real-time updates across multiple tabs
-- 🎨 Clean UI with Tailwind CSS
-- 🚀 Deployed on Vercel
+- 🔐 **Google OAuth** - Secure authentication, no passwords
+- 📚 **CRUD Operations** - Add and delete bookmarks with URL + title
+- 🔒 **Private Data** - Each user sees only their own bookmarks (Row Level Security)
+- ⚡ **Real-time Sync** - Changes appear instantly across all open tabs
+- 🎨 **Clean UI** - Responsive design with Tailwind CSS
+- 🚀 **Production Ready** - Deployed on Vercel
 
 ## Tech Stack
 
-- **Next.js 15** (App Router)
-- **Supabase** (Authentication, Database, Realtime)
-- **Tailwind CSS** (Styling)
-- **TypeScript**
+- **Next.js 15** - React framework with App Router
+- **Supabase** - Backend (PostgreSQL, Auth, Realtime)
+- **Tailwind CSS** - Styling
+- **TypeScript** - Type safety
 
-## Live Demo
+## Architecture
 
-[Your Vercel URL here]
+### Authentication Flow
+```
+User → Google OAuth → Supabase Auth → JWT Token → Session Cookie
+```
 
-## Setup Instructions
+### Data Flow
+```
+Client → Supabase Client → PostgreSQL (RLS) → Real-time Broadcast → All Clients
+```
 
-### 1. Clone the repository
+### Security
+- Row Level Security (RLS) enforces data isolation at database level
+- OAuth tokens stored in HTTP-only cookies
+- PKCE flow for enhanced OAuth security
+
+## Project Structure
+
+```
+app/
+  api/auth/callback/route.ts    # OAuth callback handler
+  login/page.tsx                 # Login page
+  page.tsx                       # Main app (Server Component)
+  layout.tsx                     # Root layout
+  globals.css                    # Global styles
+
+components/
+  AddBookmark.tsx                # Add form (Client Component)
+  BookmarkList.tsx               # List with real-time (Client Component)
+
+lib/supabase/
+  client.ts                      # Browser Supabase client
+  server.ts                      # Server Supabase client
+
+middleware.ts                    # Auth middleware for cookie handling
+```
+
+## Local Development
+
+If you want to run this locally, see the [Setup Guide](notes-to-self/SETUP-GUIDE.md) for detailed instructions.
 
 ```bash
-git clone <your-repo-url>
+git clone <repo-url>
 cd Abstrabit-assignment
-```
-
-### 2. Install dependencies
-
-```bash
 npm install
-```
-
-### 3. Set up Supabase
-
-1. Create a new project at [supabase.com](https://supabase.com)
-2. Go to Project Settings > API to get your credentials
-3. Go to Authentication > Providers and enable Google OAuth:
-   - Add your Google Client ID and Secret
-   - Add authorized redirect URL: `https://your-project.supabase.co/auth/v1/callback`
-
-### 4. Create the database table
-
-Run this SQL in Supabase SQL Editor:
-
-```sql
--- Create bookmarks table
-create table bookmarks (
-  id uuid default gen_random_uuid() primary key,
-  user_id uuid references auth.users not null,
-  title text not null,
-  url text not null,
-  created_at timestamp with time zone default timezone('utc'::text, now()) not null
-);
-
--- Enable Row Level Security
-alter table bookmarks enable row level security;
-
--- Create policy: Users can only see their own bookmarks
-create policy "Users can view own bookmarks"
-  on bookmarks for select
-  using (auth.uid() = user_id);
-
--- Create policy: Users can insert their own bookmarks
-create policy "Users can insert own bookmarks"
-  on bookmarks for insert
-  with check (auth.uid() = user_id);
-
--- Create policy: Users can delete their own bookmarks
-create policy "Users can delete own bookmarks"
-  on bookmarks for delete
-  using (auth.uid() = user_id);
-
--- Enable Realtime
-alter publication supabase_realtime add table bookmarks;
-```
-
-### 5. Configure environment variables
-
-Create a `.env.local` file:
-
-```env
-NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
-NEXT_PUBLIC_SITE_URL=http://localhost:3000
-```
-
-### 6. Run the development server
-
-```bash
+# Configure .env.local with Supabase credentials
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000)
+## Database Schema
 
-## Deployment on Vercel
-
-### 1. Push to GitHub
-
-```bash
-git init
-git add .
-git commit -m "Initial commit"
-git branch -M main
-git remote add origin <your-github-repo-url>
-git push -u origin main
+```sql
+CREATE TABLE bookmarks (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES auth.users NOT NULL,
+  title TEXT NOT NULL,
+  url TEXT NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
 ```
 
-### 2. Deploy on Vercel
+## Key Learnings
 
-1. Go to [vercel.com](https://vercel.com)
-2. Import your GitHub repository
-3. Add environment variables:
-   - `NEXT_PUBLIC_SUPABASE_URL`
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-   - `NEXT_PUBLIC_SITE_URL` (your Vercel URL)
-4. Deploy
+1. **Next.js 15 App Router** - Server Components by default, Client Components only when needed
+2. **Supabase RLS** - Database-level security is more robust than application-level
+3. **Real-time with PostgreSQL** - Leverages PostgreSQL's replication for WebSocket updates
+4. **OAuth PKCE Flow** - Enhanced security for SPAs, requires proper cookie handling
+5. **SSR with Auth** - Middleware pattern for handling auth cookies in Next.js
 
-### 3. Update Google OAuth redirect URL
+## Resources
 
-In Google Cloud Console, add your Vercel URL to authorized redirect URIs:
-- `https://your-project.supabase.co/auth/v1/callback`
+- [Next.js Documentation](https://nextjs.org/docs)
+- [Supabase Documentation](https://supabase.com/docs)
+- [OAuth 2.0 Specification](https://oauth.net/2/)
 
-## Problems Encountered and Solutions
+## Problems Encountered & Solutions
 
-### Problem 1: Real-time Updates Not Working
-**Issue**: Bookmarks weren't updating in real-time across tabs.
+### Problem 1: PKCE Code Verifier Not Found
+**Issue**: OAuth callback failed with "PKCE code verifier not found in storage" error.
 
-**Solution**: 
-- Enabled Realtime on the bookmarks table using `alter publication supabase_realtime add table bookmarks`
-- Implemented Supabase Realtime channels in the BookmarkList component
-- Used `postgres_changes` event listener to detect any changes to the bookmarks table
-
-### Problem 2: Row Level Security (RLS) Blocking Queries
-**Issue**: Users couldn't see their bookmarks even after adding them.
+**Root Cause**: Next.js 15's async cookies API wasn't properly handling Supabase's PKCE flow cookies.
 
 **Solution**: 
-- Created proper RLS policies for SELECT, INSERT, and DELETE operations
-- Ensured policies check `auth.uid() = user_id` to restrict access to own bookmarks only
-- This ensures data privacy between users
+- Created middleware to handle cookie operations during auth flow
+- Implemented proper cookie get/set/remove methods in server Supabase client
+- Used `@supabase/ssr` package for SSR-compatible cookie handling
 
-### Problem 3: OAuth Callback Handling
-**Issue**: After Google sign-in, users were redirected but not authenticated.
+### Problem 2: Real-time Not Triggering
+**Issue**: Bookmarks weren't syncing across tabs in real-time.
 
-**Solution**: 
-- Created `/api/auth/callback` route to handle the OAuth code exchange
-- Used `exchangeCodeForSession` to convert the authorization code into a session
-- Properly configured redirect URLs in both Supabase and Google Cloud Console
+**Root Cause**: Realtime wasn't enabled on the bookmarks table.
 
-### Problem 4: Server/Client Component Separation
-**Issue**: Mixing server and client code caused hydration errors.
+**Solution**:
+- Added `ALTER PUBLICATION supabase_realtime ADD TABLE bookmarks;` to SQL setup
+- Implemented proper channel subscription with cleanup in useEffect
+- Used `postgres_changes` event listener for all database operations
 
-**Solution**: 
-- Used 'use server' for server actions (signOut, signInWithGoogle)
-- Used 'use client' for interactive components (BookmarkList, AddBookmark)
-- Properly separated concerns between server and client components
+### Problem 3: Row Level Security Blocking Queries
+**Issue**: Users couldn't see their own bookmarks after insertion.
 
-### Problem 5: Cookie Management in Next.js 15
-**Issue**: Next.js 15 changed how cookies work (async cookies).
+**Root Cause**: RLS was enabled but policies weren't created.
 
-**Solution**: 
-- Updated Supabase client creation to use async/await with cookies
-- Used `@supabase/ssr` package for proper cookie handling
-- Implemented proper cookie getAll/setAll methods
+**Solution**:
+- Created separate policies for SELECT, INSERT, and DELETE operations
+- Each policy checks `auth.uid() = user_id` to ensure data isolation
+- Tested with multiple user accounts to verify isolation
+
+### Problem 4: Hydration Errors
+**Issue**: "Text content does not match server-rendered HTML" errors.
+
+**Root Cause**: Mixing server and client component logic incorrectly.
+
+**Solution**:
+- Separated Server Components (auth checks, initial data) from Client Components (interactivity)
+- Used `'use server'` directive for server actions
+- Used `'use client'` directive only for components needing hooks or event handlers
+
+### Problem 5: OAuth Redirect Loop
+**Issue**: After Google sign-in, app redirected to error page.
+
+**Root Cause**: Callback route wasn't properly exchanging authorization code for session.
+
+**Solution**:
+- Implemented proper callback handler using `exchangeCodeForSession`
+- Configured correct redirect URLs in both Supabase and Google Cloud Console
+- Added error handling to redirect to login on failure instead of showing error page
+
+### Problem 6: Real-time INSERT Events Not Broadcasting
+**Issue**: DELETE operations synced across tabs instantly, but INSERT operations didn't trigger real-time updates in other tabs.
+
+**Root Cause**: Supabase Realtime has a known issue with INSERT events when Row Level Security is enabled - the broadcast fires before the database transaction fully commits, making the new row invisible to immediate queries.
+
+**Solution**:
+- Implemented custom event system using `window.dispatchEvent` for same-tab updates (instant feedback)
+- Added 500ms delay to real-time refetch to allow database transaction to commit
+- Combined approach ensures smooth UX: same-tab updates are instant, cross-tab updates work for all operations
+- DELETE operations work perfectly in real-time across all tabs
 
 ## Project Structure
 
@@ -190,21 +187,36 @@ In Google Cloud Console, add your Vercel URL to authorized redirect URIs:
 
 ## How It Works
 
-1. **Authentication**: Users sign in with Google OAuth through Supabase Auth
-2. **Adding Bookmarks**: Form submits to Supabase database with user_id
-3. **Real-time Updates**: Supabase Realtime broadcasts changes to all connected clients
-4. **Privacy**: Row Level Security ensures users only see their own bookmarks
-5. **Deletion**: Users can delete their bookmarks, triggering real-time updates
+### 1. Authentication
+Users sign in via Google OAuth. Supabase handles the OAuth flow and creates a session.
 
-## Testing Real-time Updates
+### 2. Data Storage
+Bookmarks are stored in PostgreSQL with `user_id` foreign key to `auth.users`.
 
-1. Open the app in two browser tabs
-2. Sign in with the same account
-3. Add a bookmark in one tab
-4. Watch it appear instantly in the other tab
-5. Delete a bookmark in one tab
-6. Watch it disappear from the other tab
+### 3. Row Level Security
+Database policies ensure users can only access their own bookmarks:
+```sql
+CREATE POLICY "Users see own bookmarks"
+  ON bookmarks FOR SELECT
+  USING (auth.uid() = user_id);
+```
 
-## License
+### 4. Real-time Updates
+Supabase Realtime uses PostgreSQL's replication to broadcast changes:
+```typescript
+supabase
+  .channel('bookmarks')
+  .on('postgres_changes', { event: '*', table: 'bookmarks' }, () => {
+    fetchBookmarks() // Refetch when any change occurs
+  })
+  .subscribe()
+```
 
-MIT
+### 5. Server/Client Separation
+- **Server Components**: Handle auth checks, initial data fetching
+- **Client Components**: Handle interactivity, real-time subscriptions
+- **Server Actions**: Handle mutations (sign in, sign out)
+
+---
+
+**Built for Abstrabit Assignment** | [GitHub Repository](YOUR_GITHUB_URL)

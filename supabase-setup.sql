@@ -1,29 +1,25 @@
--- Create bookmarks table
-create table bookmarks (
-  id uuid default gen_random_uuid() primary key,
-  user_id uuid references auth.users not null,
-  title text not null,
-  url text not null,
-  created_at timestamp with time zone default timezone('utc'::text, now()) not null
+CREATE TABLE bookmarks (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  user_id UUID REFERENCES auth.users NOT NULL,
+  title TEXT NOT NULL,
+  url TEXT NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- Enable Row Level Security
-alter table bookmarks enable row level security;
+ALTER TABLE bookmarks ENABLE ROW LEVEL SECURITY;
 
--- Create policy: Users can only see their own bookmarks
-create policy "Users can view own bookmarks"
-  on bookmarks for select
-  using (auth.uid() = user_id);
+CREATE POLICY "Users can view own bookmarks"
+  ON bookmarks FOR SELECT
+  USING (auth.uid() = user_id);
 
--- Create policy: Users can insert their own bookmarks
-create policy "Users can insert own bookmarks"
-  on bookmarks for insert
-  with check (auth.uid() = user_id);
+CREATE POLICY "Users can insert own bookmarks"
+  ON bookmarks FOR INSERT
+  WITH CHECK (auth.uid() = user_id);
 
--- Create policy: Users can delete their own bookmarks
-create policy "Users can delete own bookmarks"
-  on bookmarks for delete
-  using (auth.uid() = user_id);
+CREATE POLICY "Users can delete own bookmarks"
+  ON bookmarks FOR DELETE
+  USING (auth.uid() = user_id);
 
--- Enable Realtime
-alter publication supabase_realtime add table bookmarks;
+ALTER PUBLICATION supabase_realtime ADD TABLE bookmarks;
+
+ALTER TABLE bookmarks REPLICA IDENTITY FULL;

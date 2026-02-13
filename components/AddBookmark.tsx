@@ -17,7 +17,12 @@ export default function AddBookmark() {
     const { data: { user } } = await supabase.auth.getUser()
     
     if (user) {
-      await supabase.from('bookmarks').insert({ title, url, user_id: user.id })
+      const { data } = await supabase.from('bookmarks').insert({ title, url, user_id: user.id }).select()
+      
+      if (data) {
+        window.dispatchEvent(new CustomEvent('bookmark-added'))
+      }
+      
       setTitle('')
       setUrl('')
     }

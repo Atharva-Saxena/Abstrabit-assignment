@@ -28,6 +28,9 @@ yarn-error.log*
 # vercel
 .vercel
 
+# notes to self
+notes-to-self/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
