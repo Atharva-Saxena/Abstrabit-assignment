@@ -4,7 +4,7 @@ A real-time bookmark management application built with Next.js and Supabase.
 
 ## Live Demo
 
-🔗 **[View Live App](YOUR_VERCEL_URL_HERE)**
+🔗 **[View Live App](https://abstrabit-assignment-nf4ic8xrm-atharvas-projects-7e56774c.vercel.app)**
 
 Test it yourself:
 1. Sign in with your Google account
@@ -217,6 +217,3 @@ supabase
 - **Client Components**: Handle interactivity, real-time subscriptions
 - **Server Actions**: Handle mutations (sign in, sign out)
 
----
-
-**Built for Abstrabit Assignment** | [GitHub Repository](YOUR_GITHUB_URL)
